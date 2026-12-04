@@ -287,8 +287,9 @@ const MAX_PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, LOW ? 1 : 2);
 const MIN_PIXEL_RATIO = LOW ? 0.6 : 0.85;
 let pixelRatio = LOW ? Math.min(MAX_PIXEL_RATIO, 0.85) : MAX_PIXEL_RATIO;
 renderer.setPixelRatio(pixelRatio);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = LOW ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+// sombras desligadas no celular; no computador, sombras suaves
+renderer.shadowMap.enabled = !LOW;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
@@ -302,21 +303,23 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
 // Pós-processamento: brilho suave (bloom) nas luzes, janelas e itens mágicos
 // (desligado no celular: é o efeito mais pesado da cena)
 let composer = null;
-if (!LOW) try {
-  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: IS_MOBILE ? 0 : 4 });
-  composer = new EffectComposer(renderer, rt);
-  composer.addPass(new RenderPass(scene, camera));
-  // só o que é mais claro que 1.25 brilha: lâmpadas, luzinhas, lua, janelas e itens
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.65, 0.5, 1.25));
-  composer.addPass(new OutputPass());
-} catch (e) { composer = null; }
+if (!LOW) {
+  try {
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.addPass(new RenderPass(scene, camera));
+    // só o que é mais claro que 1.25 brilha: lâmpadas, luzinhas, lua, janelas e itens
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.65, 0.5, 1.25));
+    composer.addPass(new OutputPass());
+  } catch (e) { composer = null; }
+}
 
 // Luzes noturnas
 scene.add(new THREE.HemisphereLight(0x8fb0ff, 0x1a2140, 0.6));
 
 // luar: vem da frente (onde está a lua), as sombras se alongam em direção à câmera
 const moonLight = new THREE.DirectionalLight(0xc4d4ff, 1.2);
-moonLight.castShadow = true;
+moonLight.castShadow = !LOW;
 moonLight.shadow.mapSize.set(LOW ? 512 : 2048, LOW ? 512 : 2048);
 moonLight.shadow.camera.left = -16;
 moonLight.shadow.camera.right = 16;
@@ -1057,7 +1060,7 @@ function buildLamp(side) {
   g.add(mesh(SPHERE, snowMat, [-side * 0.4, 5.07, 0], [0.5, 0.05, 0.08]));   // neve no braço
   g.add(mesh(SPHERE, snowMat, [0, 5.03, 0], [0.11, 0.06, 0.11]));
   g.add(mesh(SPHERE, bulbMat, [-side * 0.85, 4.92, 0], [0.16, 0.16, 0.16]));
-  const glow = sharedGlow(0xffd9a0, 3.2);
+  const glow = sharedGlow(0xffd36b, 3.2);
   glow.position.set(-side * 0.85, 4.92, 0);
   g.add(glow);
   const cone = new THREE.Mesh(LIGHT_CONE, lightConeMat);
@@ -1217,7 +1220,7 @@ function makeSnowLayer(n, size, opacity, xr, yr, z0, z1, fall, drift) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({
-    color: 0xffffff, size, map: flakeTex, transparent: true, opacity, depthWrite: false
+    color: 0xffffff, size: 1, map: flakeTex, transparent: true, opacity, depthWrite: false
   }));
   scene.add(pts);
   return { n, pos, vel, geo, yr, z0, z1, drift };
@@ -1568,8 +1571,6 @@ function spawnWave() {
 
   // às vezes uma sequência extra só de presentes entre as ondas
   if (Math.random() > 0.55) addGiftLine(pick(lanes), SPAWN_Z + 12, 4, 0.9);
-
-  game.nextGap = Math.max(19, 31 - d * 9 + rand(0, 7));
 }
 
 const MAX_SPARKLES = LOW ? 40 : 160;
@@ -1623,7 +1624,7 @@ const game = {
   levelDist: 0,
   lives: START_LIVES,
   shield: 0,
-  invincible: 0,     // piscando depois de uma batida
+  invincible: 0,     // piscando após uma batida
   star: 0,           // invencibilidade da estrela (segundos)
   magnet: 0,         // ímã de presentes (segundos)
   spawnDist: 0,
@@ -2437,9 +2438,7 @@ function update(dt) {
   skyDome.position.copy(camera.position);
 }
 
-/* -----------------------------------------------------
-   Redimensionamento e loop principal
-   ----------------------------------------------------- */
+// --- REDIMENSIONAMENTO E TAXA DE ATUALIZAÇÃO NO CELULAR ---
 function resize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -2452,12 +2451,20 @@ function resize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
-window.addEventListener("resize", resize);
-window.addEventListener("orientationchange", resize);
+let resizeTimer = null;
+function scheduleResize() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(resize, 120);
+}
+window.addEventListener("resize", scheduleResize);
+window.addEventListener("orientationchange", scheduleResize);
 
 // Qualidade adaptativa: se o FPS ficar baixo, reduz a resolução, depois o
 // bloom e, por fim, as sombras. Se sobrar desempenho, volta a subir a resolução.
 const perf = { t: 0, frames: 0, cooldown: 2, good: 0 };
+// no celular o jogo é limitado a ~40 FPS (30 em telas de 60 Hz), então os limites são menores
+const FPS_LOW = IS_MOBILE ? 26 : 45;
+const FPS_HIGH = IS_MOBILE ? 36 : 57;
 function adaptQuality(rawDt) {
   if (document.hidden || rawDt > 0.25) return; // ignora travadas de troca de aba
   perf.t += rawDt;
@@ -2466,7 +2473,7 @@ function adaptQuality(rawDt) {
   const fps = perf.frames / perf.t;
   perf.t = 0; perf.frames = 0;
   if (perf.cooldown > 0) { perf.cooldown--; return; }
-  if (fps < 45) {
+  if (fps < FPS_LOW) {
     perf.good = 0;
     perf.cooldown = 1;
     if (pixelRatio > MIN_PIXEL_RATIO + 0.01) {
@@ -2479,7 +2486,7 @@ function adaptQuality(rawDt) {
       renderer.shadowMap.enabled = false;
       moonLight.castShadow = false;
     }
-  } else if (fps > 57 && pixelRatio < MAX_PIXEL_RATIO - 0.01) {
+  } else if (fps > FPS_HIGH && pixelRatio < MAX_PIXEL_RATIO - 0.01) {
     if (++perf.good >= 4) {
       perf.good = 0;
       perf.cooldown = 2;
@@ -2492,16 +2499,23 @@ function adaptQuality(rawDt) {
 }
 
 let last = performance.now();
+const mobileFrameInterval = 1000 / 40;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (document.hidden) {
+    last = now;
+    return;
+  }
+  if (IS_MOBILE && now - last < mobileFrameInterval) return;
   const raw = (now - last) / 1000;
-  const dt = Math.min(0.05, raw);
+  const dt = Math.min(0.05, raw || 1 / 60);
   last = now;
   adaptQuality(raw);
   update(dt);
   if (composer) composer.render(dt);
   else renderer.render(scene, camera);
 }
+requestAnimationFrame(frame);
 
 // Pré-compila os shaders de obstáculos, presentes e itens para evitar
 // travadas na primeira vez que cada um aparece na pista.
@@ -2532,7 +2546,6 @@ warmUpShaders();
 // posiciona a câmera já na vista do menu
 camera.position.copy(camPos);
 camera.lookAt(camLook);
-requestAnimationFrame(frame);
 
 // recupera o último jogador, se houver
 if (db.current && !db.players[db.current]) { db.current = null; void store.save(db); }
