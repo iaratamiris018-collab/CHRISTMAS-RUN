@@ -553,6 +553,13 @@ input:focus { border-color: var(--gold); background: rgba(255, 255, 255, 0.11); 
   .panel h2 { font-size: 25px; }
   .final-score { font-size: 46px; }
   .control-hint { font-size: 9px; gap: 6px; padding: 8px 12px; bottom: 16px; }
+
+  .hud-chip, .hud-score, .level-box, .power, .pause-btn, .sound-toggle, .control-hint {
+    backdrop-filter: none;
+  }
+  .hud-chip, .hud-score, .level-box, .power, .pause-btn, .sound-toggle {
+    background: rgba(7, 14, 32, 0.88);
+  }
 }
 
 @media (max-height: 560px) {
