@@ -1768,25 +1768,14 @@ function renderRanking() {
   list.replaceChildren();
 
   if (!entries.length) {
-    podium.appendChild(el("p", "empty", "Ninguém correu ainda. Seja o primeiro da noite!"));
+    list.appendChild(el("p", "empty", "Ninguém correu ainda. Seja o primeiro da noite!"));
     return;
   }
 
   const medals = ["🥇", "🥈", "🥉"];
-  [1, 0, 2].forEach((idx) => {
-    const p = entries[idx];
-    if (!p) return;
-    const step = el("div", "podium-step p" + (idx + 1) + (p.key === db.current ? " me" : ""));
-    step.appendChild(el("div", "medal", medals[idx]));
-    step.appendChild(el("div", "pname", p.nickname));
-    step.appendChild(el("div", "pscore", String(p.best).padStart(6, "0")));
-    step.appendChild(el("div", "step-bar", String(idx + 1)));
-    podium.appendChild(step);
-  });
-
-  entries.slice(3).forEach((p, i) => {
+  entries.forEach((p, i) => {
     const row = el("div", "rank-row" + (p.key === db.current ? " me" : ""));
-    row.appendChild(el("span", "pos", String(i + 4)));
+    row.appendChild(el("span", "pos", medals[i] || String(i + 1)));
     row.appendChild(el("span", "nick", p.nickname));
     row.appendChild(el("span", "pts", String(p.best).padStart(6, "0")));
     list.appendChild(row);

@@ -462,9 +462,9 @@ input:focus { border-color: var(--gold); background: rgba(255, 255, 255, 0.11); 
 
 /* ---------- Ranking ---------- */
 
-.ranking-panel { width: min(94vw, 520px); }
+.ranking-panel { width: min(94vw, 520px); max-height: 82vh; }
 
-.podium { display: flex; justify-content: center; align-items: flex-end; gap: 10px; margin: 22px 0 14px; min-height: 150px; }
+.podium { display: none; }
 .podium-step { flex: 1; max-width: 140px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .podium-step .medal { font-size: 28px; }
 .podium-step .pname {
@@ -485,7 +485,7 @@ input:focus { border-color: var(--gold); background: rgba(255, 255, 255, 0.11); 
 .podium-step.p3 .step-bar { height: 50px; }
 .podium-step.me .pname { color: var(--gold); }
 
-.ranking-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; max-height: 32vh; overflow-y: auto; text-align: left; }
+.ranking-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; max-height: 58vh; overflow-y: auto; text-align: left; }
 .rank-row {
   display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px;
   padding: 10px 14px; border-radius: 12px;
