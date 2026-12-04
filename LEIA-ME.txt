@@ -1,0 +1,32 @@
+CHRISTMAS RUN — NODE.JS
+
+ESTRUTURA
+- server.js: servidor Node.js com Express e API do ranking.
+- package.json: dependências e comandos do projeto.
+- index.html: interface do jogo.
+- js/main.js: jogo em JavaScript com Three.js.
+- css/style.css: estilos.
+- data/players.json: criado automaticamente para armazenar jogadores e pontuações.
+
+COMO EXECUTAR
+1. Instale o Node.js (versão LTS).
+2. Abra o terminal nesta pasta.
+3. Execute: npm install
+4. Execute: npm start
+5. Acesse: http://localhost:3000
+
+O cadastro e o ranking são armazenados pelo servidor Node.js no arquivo data/players.json.
+As preferências de música e efeitos continuam salvas no navegador.
+
+CONTROLES
+- Setas esquerda/direita ou A/D: mudar de pista.
+- Seta para cima, W ou Espaço: pular.
+- Seta para baixo ou S: deslizar.
+- P ou Esc: pausar.
+- M: ligar/desligar música.
+- Em telas touch: deslize para mover, pular e deslizar.
+
+OBSERVAÇÕES
+- É necessário manter o servidor Node.js em execução enquanto joga.
+- O Three.js e as fontes são carregados por CDN, então é necessária conexão com a internet.
+- Para publicar online, use uma hospedagem que execute aplicações Node.js.

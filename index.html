@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=5caeb45f-1bdc-4b54-91a0-1dd66da614db
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta property="og:image" content="https://game-file-options.netlify.app/.netlify/og-image/d0a0bec32f70b82451929ab77c64894e.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHRISTMAS RUN — A Noite de Natal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+    <div class="vignette"></div>
+    <div class="snow-glow"></div>
+
+    <header class="topbar">
+      <div class="brand"><span class="brand-star">✦</span><span>CHRISTMAS <b>RUN</b></span></div>
+      <div class="topbar-actions">
+        <button class="sound-toggle" id="music-toggle" aria-label="Ligar ou desligar a música (M)" title="Música (tecla M)">♪ <span>MÚSICA</span></button>
+        <button class="sound-toggle" id="sound-toggle" aria-label="Ligar ou desligar os efeitos sonoros" title="Efeitos sonoros">🔊 <span>EFEITOS</span></button>
+      </div>
+    </header>
+
+    <section class="hud hidden" id="hud">
+      <div class="hud-left">
+        <div class="hud-chip"><small>DISTÂNCIA</small><strong id="distance">0 m</strong></div>
+        <div class="hud-chip"><small>PRESENTES</small><strong id="gift-count">0</strong></div>
+        <div class="hud-chip lives-chip"><small>VIDAS</small><strong id="lives" aria-label="Vidas"></strong></div>
+      </div>
+      <div class="hud-center">
+        <div class="hud-score"><small>PONTUAÇÃO</small><strong id="score">000000</strong></div>
+        <div class="level-box">
+          <div class="level-top"><span>NÍVEL <b id="level">1</b></span><span>🎁 <em id="level-progress">0 / 100</em></span></div>
+          <div class="level-track"><i id="level-bar"></i></div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button class="pause-btn" id="pause-btn" aria-label="Pausar">Ⅱ</button>
+        <div class="power-list">
+          <div class="power shield hidden" id="pw-shield" title="Escudos"><span>🛡</span><b id="shield-count">0</b></div>
+          <div class="power star hidden" id="pw-star" title="Invencível"><span>⭐</span><i><em id="star-bar"></em></i></div>
+          <div class="power magnet hidden" id="pw-magnet" title="Ímã de presentes"><span>🧲</span><i><em id="magnet-bar"></em></i></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="hit-flash" id="hit-flash"></div>
+    <div class="level-banner" id="level-banner"></div>
+
+    <main class="screen active" id="welcome-screen">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> UMA AVENTURA DE NATAL <span></span></div>
+        <h1>CHRISTMAS<br><em>RUN</em></h1>
+        <p class="subtitle">A NOITE DE NATAL</p>
+        <p class="intro">A magia está em perigo. Corra pela cidade iluminada, desvie dos obstáculos e recupere os presentes antes da meia-noite. A cada 100 presentes, o nível sobe e a corrida fica mais rápida.</p>
+        <button class="primary-btn" id="start-button">COMEÇAR A AVENTURA <span>→</span></button>
+        <button class="text-btn" id="ranking-button">★  VER RANKING</button>
+      </div>
+      <div class="hero-stamp"><span>24</span><small>DEZ</small><i>✦</i></div>
+      <div class="bottom-note">UMA JORNADA MÁGICA COMEÇA AGORA</div>
+    </main>
+
+    <section class="screen form-screen" id="register-screen">
+      <div class="panel">
+        <div class="panel-kicker">✦ IDENTIFICAÇÃO DO JOGADOR ✦</div>
+        <h2>Entre no clima<br><em>de Natal</em></h2>
+        <p>Crie seu perfil para registrar sua pontuação na aventura.</p>
+        <form id="register-form">
+          <label>Nome completo<input id="full-name" autocomplete="name" required minlength="3" placeholder="Seu nome completo"></label>
+          <label>Apelido no jogo<input id="nickname" required minlength="3" maxlength="16" placeholder="Como aparecerá no ranking"></label>
+          <label>Telefone com DDD<input id="phone" inputmode="tel" autocomplete="tel" required placeholder="(67) 99999-9999"></label>
+          <p class="form-error" id="form-error"></p>
+          <button class="primary-btn full" type="submit">CONTINUAR <span>→</span></button>
+        </form>
+        <button class="back-btn" data-back="welcome-screen">← Voltar</button>
+      </div>
+    </section>
+
+    <section class="screen character-screen" id="character-screen">
+      <div class="panel character-panel">
+        <div class="panel-kicker">✦ ESCOLHA SEU CORREDOR ✦</div>
+        <h2>Quem vai salvar<br><em>o Natal?</em></h2>
+        <div class="character-options">
+          <button class="character-card" data-character="alex"><span class="character-emoji">🧑🏻‍🎄</span><b>ALEX</b><small>Equilibrado</small></button>
+          <button class="character-card" data-character="luna"><span class="character-emoji">🧝🏻‍♀️</span><b>LUNA</b><small>Ágil</small></button>
+          <button class="character-card selected" data-character="noel"><span class="character-emoji">🎅🏻</span><b>NOEL</b><small>Protetor</small></button>
+        </div>
+        <div class="item-legend">
+          <span><b>❤️ ×3</b> vidas</span>
+          <span><b>🎁</b> +50 pts</span>
+          <span><b>🌟</b> dourado = 5 presentes</span>
+          <span><b>⭐</b> invencível</span>
+          <span><b>❤️</b> vida extra</span>
+          <span><b>🛡</b> escudo</span>
+          <span><b>🧲</b> ímã de presentes</span>
+        </div>
+        <button class="primary-btn full" id="play-button">ENTRAR NA CIDADE <span>→</span></button>
+        <button class="back-btn" data-back="register-screen">← Voltar</button>
+      </div>
+    </section>
+
+    <section class="screen pause-screen" id="pause-screen">
+      <div class="panel compact-panel">
+        <div class="panel-kicker">✦ PAUSA ✦</div><h2>Respire.<br><em>A magia espera.</em></h2>
+        <button class="primary-btn full" id="resume-button">CONTINUAR</button>
+        <button class="secondary-btn full" id="restart-button">RECOMEÇAR</button>
+      </div>
+    </section>
+
+    <section class="screen gameover-screen" id="gameover-screen">
+      <div class="panel compact-panel">
+        <div class="panel-kicker">✦ FIM DE JOGO ✦</div><h2>A noite foi<br><em>incrível!</em></h2>
+        <p class="result-line">Sua pontuação</p><div class="final-score" id="final-score">000000</div>
+        <div class="result-stats"><span><small>DISTÂNCIA</small><b id="final-distance">0 m</b></span><span><small>PRESENTES</small><b id="final-gifts">0</b></span><span><small>NÍVEL</small><b id="final-level">1</b></span></div>
+        <button class="primary-btn full" id="again-button">JOGAR NOVAMENTE</button>
+        <button class="secondary-btn full" id="see-ranking-button">VER RANKING</button>
+      </div>
+    </section>
+
+    <section class="screen ranking-screen" id="ranking-screen">
+      <div class="panel ranking-panel">
+        <div class="panel-kicker">✦ OS DESTAQUES DA NOITE ✦</div>
+        <h2>Hall da <em>Fama</em></h2>
+        <div class="podium" id="podium"></div>
+        <div class="ranking-list" id="ranking-list"></div>
+        <button class="primary-btn full" id="ranking-back">VOLTAR</button>
+      </div>
+    </section>
+
+    <div class="control-hint hidden" id="control-hint">
+      <span>← →</span> MOVER <i></i> <span>↑</span> PULAR <i></i> <span>↓</span> DESLIZAR <i></i> <span>M</span> MÚSICA
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
