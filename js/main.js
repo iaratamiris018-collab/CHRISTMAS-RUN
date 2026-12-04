@@ -1161,7 +1161,7 @@ for (let i = 0; i < MIST_N; i++) {
   mists.push(m);
 }
 
-// Neve caindo em 3 camadas (fina/longe, média, flocos grandes perto da câmera)
+// Neve caindo in 3 camadas (fina/longe, média, flocos grandes perto da câmera)
 const flakeTex = (() => {
   const c = document.createElement("canvas");
   c.width = c.height = 32;
@@ -1192,9 +1192,9 @@ function makeSnowLayer(n, size, opacity, xr, yr, z0, z1, fall, drift) {
   return { n, pos, vel, geo, yr, z0, z1, drift };
 }
 const snowLayers = [
-  makeSnowLayer(IS_MOBILE ? 900 : 1500, 0.08, 0.75, 22, 18, -90, 10, [1.2, 2.4], 0.2),
-  makeSnowLayer(IS_MOBILE ? 450 : 700, 0.15, 0.9, 14, 14, -50, 10, [1.8, 3.2], 0.35),
-  makeSnowLayer(110, 0.32, 0.65, 6, 8, -12, 9, [2.4, 4], 0.6)
+  makeSnowLayer(IS_MOBILE ? 500 : 1500, 0.08, 0.75, 22, 18, -90, 10, [1.2, 2.4], 0.2),
+  makeSnowLayer(IS_MOBILE ? 220 : 700, 0.15, 0.9, 14, 14, -50, 10, [1.8, 3.2], 0.35),
+  makeSnowLayer(IS_MOBILE ? 40 : 110, 0.32, 0.65, 6, 8, -12, 9, [2.4, 4], 0.6)
 ];
 
 function updateWorld(dt, worldSpeed) {
@@ -2399,7 +2399,6 @@ function update(dt) {
   skyDome.position.copy(camera.position);
 }
 
-// --- REDIMENSIONAMENTO E TAXA DE ATUALIZAÇÃO NO CELULAR ---
 function resize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -2420,7 +2419,7 @@ window.addEventListener("resize", scheduleResize);
 window.addEventListener("orientationchange", scheduleResize);
 
 let last = performance.now();
-const mobileFrameInterval = 1000 / 40;
+const mobileFrameInterval = 1000 / 30;
 function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden) {
@@ -2442,7 +2441,7 @@ requestAnimationFrame(frame);
 setCharacter("noel");
 resize();
 camera.position.copy(camPos);
-camera.lookAt(camLook;
+camera.lookAt(camLook);
 
 // recupera o último jogador, se houver
 if (db.current && !db.players[db.current]) { db.current = null; void store.save(db); }
