@@ -570,3 +570,46 @@ input:focus { border-color: var(--gold); background: rgba(255, 255, 255, 0.11); 
   input { padding: 10px 14px; }
   .character-emoji { font-size: 30px; }
 }
+
+/* ---------- Celular: desempenho e HUD compacto ---------- */
+
+/* O desfoque por trás dos painéis é recalculado a cada quadro sobre o canvas 3D
+   e pesa muito no celular: troca por fundos mais opacos. */
+@media (pointer: coarse), (max-width: 720px) {
+  .sound-toggle, .hud-chip, .hud-score, .pause-btn, .level-box, .power,
+  .panel, .control-hint, .hero-stamp, .toast, .podium-step, .rank-row {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .hud-chip, .hud-score, .pause-btn, .level-box, .sound-toggle { background: rgba(7, 14, 32, 0.78); }
+  .power { background: rgba(7, 14, 32, 0.85); }
+  .panel { background: rgba(8, 15, 34, 0.94); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); }
+  .heart.on, .level-track i { text-shadow: none; box-shadow: none; }
+  .level-banner b { filter: none; }
+}
+
+@media (max-width: 720px) {
+  .topbar { padding: 10px 12px; }
+  .brand { font-size: 11px; letter-spacing: 0.16em; gap: 6px; }
+  .sound-toggle { padding: 6px 9px; font-size: 10px; }
+
+  .hud { top: 44px; padding: 0 8px; }
+  .hud-left { gap: 5px; max-width: 30%; }
+  .hud-center { gap: 5px; }
+  .hud-right { gap: 5px; min-width: 34px; }
+  .hud-chip { padding: 4px 8px; border-radius: 10px; gap: 0; }
+  .hud small { font-size: 7px; letter-spacing: 0.14em; }
+  .hud-chip strong { font-size: 13px; }
+  .hud-score { padding: 4px 12px; border-radius: 10px; gap: 0; }
+  .hud-score strong { font-size: 18px; }
+  .level-box { width: 120px; padding: 4px 8px 6px; border-radius: 10px; }
+  .level-top { font-size: 8px; margin-bottom: 4px; }
+  .level-top b { font-size: 12px; }
+  .level-track { height: 5px; }
+  #lives { font-size: 11px; gap: 1px; }
+  .pause-btn { width: 34px; height: 34px; font-size: 13px; }
+  .power { padding: 3px 7px; font-size: 12px; gap: 5px; }
+  .power i { width: 28px; height: 5px; }
+  .level-banner b { font-size: 60px; }
+  .toast { top: 120px; }
+}
