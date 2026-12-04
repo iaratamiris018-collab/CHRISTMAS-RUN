@@ -279,7 +279,7 @@ try {
   );
   throw err;
 }
-const PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1 : 2);
+const PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 0.75 : 2);
 renderer.setPixelRatio(PIXEL_RATIO);
 renderer.shadowMap.enabled = !IS_MOBILE;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1012,7 +1012,7 @@ function bulbString(points, size) {
 }
 
 const SEG_LEN = 12;
-const SEG_COUNT = 12;
+const SEG_COUNT = IS_MOBILE ? 8 : 12;
 const RING = SEG_LEN * SEG_COUNT;
 const scenery = [];
 
@@ -1126,8 +1126,8 @@ for (let i = 0; i < SEG_COUNT; i++) {
   scenery.push(group);
 }
 
-// Luzes reais dos postes: 4 luzes reaproveitadas pelos postes mais próximos
-const lampLights = Array.from({ length: 4 }, () => {
+// Luzes reais dos postes: reaproveitar menos luzes no celular
+const lampLights = Array.from({ length: IS_MOBILE ? 2 : 4 }, () => {
   const l = new THREE.PointLight(0xffc27a, 22, 13, 1.8);
   scene.add(l);
   return l;
@@ -1147,7 +1147,7 @@ const mistTex = canvasTexture(256, (g, s) => {
 });
 mistTex.wrapS = mistTex.wrapT = THREE.ClampToEdgeWrapping;
 mistTex.repeat.set(1, 1);
-const MIST_N = 7;
+const MIST_N = IS_MOBILE ? 4 : 7;
 const MIST_SPAN = 98;
 const mists = [];
 for (let i = 0; i < MIST_N; i++) {
@@ -2442,7 +2442,7 @@ requestAnimationFrame(frame);
 setCharacter("noel");
 resize();
 camera.position.copy(camPos);
-camera.lookAt(camLook);
+camera.lookAt(camLook;
 
 // recupera o último jogador, se houver
 if (db.current && !db.players[db.current]) { db.current = null; void store.save(db); }
