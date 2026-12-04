@@ -269,9 +269,12 @@ const audio = {
    ----------------------------------------------------- */
 const canvas = $("game-canvas");
 const IS_MOBILE = matchMedia("(pointer: coarse)").matches || Math.min(window.innerWidth, window.innerHeight) < 600;
+// Qualidade gráfica: no celular a cena é mais leve (menos luzes, sem bloom,
+// resolução menor e sombras simples) para não travar.
+const LOW = IS_MOBILE;
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW, powerPreference: "high-performance", stencil: false });
 } catch (err) {
   document.body.insertAdjacentHTML(
     "beforeend",
@@ -279,23 +282,27 @@ try {
   );
   throw err;
 }
-const PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2);
-renderer.setPixelRatio(PIXEL_RATIO);
+// Resolução de renderização (diminui sozinha se o aparelho não aguentar)
+const MAX_PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, LOW ? 1 : 2);
+const MIN_PIXEL_RATIO = LOW ? 0.6 : 0.85;
+let pixelRatio = LOW ? Math.min(MAX_PIXEL_RATIO, 0.85) : MAX_PIXEL_RATIO;
+renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = LOW ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
 const FOG_COLOR = 0x101d3d;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050c1f);
-scene.fog = new THREE.FogExp2(FOG_COLOR, 0.0165);
+scene.fog = new THREE.FogExp2(FOG_COLOR, LOW ? 0.019 : 0.0165);
 
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
 
 // Pós-processamento: brilho suave (bloom) nas luzes, janelas e itens mágicos
+// (desligado no celular: é o efeito mais pesado da cena)
 let composer = null;
-try {
+if (!LOW) try {
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: IS_MOBILE ? 0 : 4 });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
@@ -310,7 +317,7 @@ scene.add(new THREE.HemisphereLight(0x8fb0ff, 0x1a2140, 0.6));
 // luar: vem da frente (onde está a lua), as sombras se alongam em direção à câmera
 const moonLight = new THREE.DirectionalLight(0xc4d4ff, 1.2);
 moonLight.castShadow = true;
-moonLight.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+moonLight.shadow.mapSize.set(LOW ? 512 : 2048, LOW ? 512 : 2048);
 moonLight.shadow.camera.left = -16;
 moonLight.shadow.camera.right = 16;
 moonLight.shadow.camera.top = 22;
@@ -343,10 +350,10 @@ scene.add(powerLight);
    ----------------------------------------------------- */
 const M = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...opts });
 
-const SPHERE = new THREE.SphereGeometry(1, 28, 20);
-const CYL = new THREE.CylinderGeometry(1, 1, 1, 20);
+const SPHERE = LOW ? new THREE.SphereGeometry(1, 18, 12) : new THREE.SphereGeometry(1, 28, 20);
+const CYL = new THREE.CylinderGeometry(1, 1, 1, LOW ? 14 : 20);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
-const CONE = new THREE.ConeGeometry(1, 1, 22);
+const CONE = new THREE.ConeGeometry(1, 1, LOW ? 14 : 22);
 const CAPSULE = new THREE.CapsuleGeometry(0.4, 0.45, 6, 18);
 
 // textura procedural (canvas) — usada para pelúcia, saco de pano e neve
@@ -375,9 +382,13 @@ const clothBump = canvasTexture(128, (g, s) => {
   for (let x = 0; x < s; x += 2) { g.fillStyle = x % 4 ? "rgba(140,140,140,.5)" : "rgba(110,110,110,.5)"; g.fillRect(x, 0, 1, s); }
 }, 4);
 
+// veludo com brilho (sheen) no PC; material padrão, mais leve, no celular
+const velvet = (color, roughness, sheen, sheenColor, sheenRoughness) => LOW
+  ? M(color, { roughness, bumpMap: clothBump, bumpScale: 0.6 })
+  : new THREE.MeshPhysicalMaterial({ color, roughness, sheen, sheenColor: new THREE.Color(sheenColor), sheenRoughness, bumpMap: clothBump, bumpScale: 0.6 });
 const mats = {
-  red: new THREE.MeshPhysicalMaterial({ color: 0xc81b27, roughness: 0.7, sheen: 1, sheenColor: new THREE.Color(0xff7a7a), sheenRoughness: 0.45, bumpMap: clothBump, bumpScale: 0.6 }),
-  redDark: new THREE.MeshPhysicalMaterial({ color: 0x96121d, roughness: 0.75, sheen: 0.8, sheenColor: new THREE.Color(0xff6060), sheenRoughness: 0.5, bumpMap: clothBump, bumpScale: 0.6 }),
+  red: velvet(0xc81b27, 0.7, 1, 0xff7a7a, 0.45),
+  redDark: velvet(0x96121d, 0.75, 0.8, 0xff6060, 0.5),
   white: M(0xf7f9fc, { roughness: 0.95 }),
   fur: M(0xf6f8fb, { roughness: 1, bumpMap: furBump, bumpScale: 2.2 }),
   beard: M(0xf1f3f6, { roughness: 1, bumpMap: furBump, bumpScale: 1.6 }),
@@ -402,8 +413,16 @@ function mesh(geo, mat, pos = [0, 0, 0], scale = [1, 1, 1]) {
   return m;
 }
 
+// geometrias de anel reaproveitadas (evita criar/enviar geometria nova à GPU a cada obstáculo)
+const torusCache = new Map();
+function torusGeo(radius, tube) {
+  const key = radius + ":" + tube;
+  let g = torusCache.get(key);
+  if (!g) { g = new THREE.TorusGeometry(radius, tube, LOW ? 8 : 12, LOW ? 24 : 36); torusCache.set(key, g); }
+  return g;
+}
 function torus(radius, tube, mat, pos, scaleZ = 1) {
-  const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 12, 36), mat);
+  const m = new THREE.Mesh(torusGeo(radius, tube), mat);
   m.rotation.x = Math.PI / 2;
   m.position.set(pos[0], pos[1], pos[2]);
   m.scale.set(1, scaleZ, 1);
@@ -817,6 +836,19 @@ const glowSprite = (color, size, opacity = 1) => {
   s.scale.set(size, size, 1);
   return s;
 };
+// versão com material compartilhado, para itens que aparecem e somem o tempo todo
+const sharedGlowMats = new Map();
+const sharedGlow = (color, size, opacity = 1) => {
+  const key = color + ":" + opacity;
+  let mat = sharedGlowMats.get(key);
+  if (!mat) {
+    mat = new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity });
+    sharedGlowMats.set(key, mat);
+  }
+  const s = new THREE.Sprite(mat);
+  s.scale.set(size, size, 1);
+  return s;
+};
 
 // Lua com halo
 const moon = new THREE.Mesh(new THREE.SphereGeometry(6, 24, 16), new THREE.MeshBasicMaterial({ color: HDR(0xfff3d1, 1.6), fog: false }));
@@ -1011,7 +1043,7 @@ function bulbString(points, size) {
 }
 
 const SEG_LEN = 12;
-const SEG_COUNT = 12;
+const SEG_COUNT = LOW ? 10 : 12;
 const RING = SEG_LEN * SEG_COUNT;
 const scenery = [];
 
@@ -1025,7 +1057,7 @@ function buildLamp(side) {
   g.add(mesh(SPHERE, snowMat, [-side * 0.4, 5.07, 0], [0.5, 0.05, 0.08]));   // neve no braço
   g.add(mesh(SPHERE, snowMat, [0, 5.03, 0], [0.11, 0.06, 0.11]));
   g.add(mesh(SPHERE, bulbMat, [-side * 0.85, 4.92, 0], [0.16, 0.16, 0.16]));
-  const glow = glowSprite(0xffd9a0, 3.2);
+  const glow = sharedGlow(0xffd9a0, 3.2);
   glow.position.set(-side * 0.85, 4.92, 0);
   g.add(glow);
   const cone = new THREE.Mesh(LIGHT_CONE, lightConeMat);
@@ -1090,7 +1122,7 @@ function buildSegment(i) {
     g.add(mesh(SPHERE, mats.red, [front - side * 0.2, 2.6, dz], [0.1, 0.1, 0.16]));
     // neve acumulada junto à parede e ao meio-fio
     g.add(mesh(SPHERE, snowMat, [front - side * 0.25, 0, rand(-3, 3)], [0.9, 0.5, rand(2.5, 4)]));
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < (LOW ? 1 : 3); k++) {
       g.add(mesh(SPHERE, snowMat, [side * rand(4.5, 4.85), 0.05, -4.5 + k * 4.5 + rand(-1, 1)], [rand(0.45, 0.7), rand(0.22, 0.38), rand(1.4, 2.4)]));
     }
     const lamp = buildLamp(side);
@@ -1125,8 +1157,8 @@ for (let i = 0; i < SEG_COUNT; i++) {
   scenery.push(group);
 }
 
-// Luzes reais dos postes: 4 luzes reaproveitadas pelos postes mais próximos
-const lampLights = Array.from({ length: 4 }, () => {
+// Luzes reais dos postes: 4 luzes (2 no celular) reaproveitadas pelos postes mais próximos
+const lampLights = Array.from({ length: LOW ? 2 : 4 }, () => {
   const l = new THREE.PointLight(0xffc27a, 22, 13, 1.8);
   scene.add(l);
   return l;
@@ -1146,7 +1178,7 @@ const mistTex = canvasTexture(256, (g, s) => {
 });
 mistTex.wrapS = mistTex.wrapT = THREE.ClampToEdgeWrapping;
 mistTex.repeat.set(1, 1);
-const MIST_N = 7;
+const MIST_N = LOW ? 4 : 7;
 const MIST_SPAN = 98;
 const mists = [];
 for (let i = 0; i < MIST_N; i++) {
@@ -1191,9 +1223,9 @@ function makeSnowLayer(n, size, opacity, xr, yr, z0, z1, fall, drift) {
   return { n, pos, vel, geo, yr, z0, z1, drift };
 }
 const snowLayers = [
-  makeSnowLayer(IS_MOBILE ? 900 : 1500, 0.08, 0.75, 22, 18, -90, 10, [1.2, 2.4], 0.2),
-  makeSnowLayer(IS_MOBILE ? 450 : 700, 0.15, 0.9, 14, 14, -50, 10, [1.8, 3.2], 0.35),
-  makeSnowLayer(110, 0.32, 0.65, 6, 8, -12, 9, [2.4, 4], 0.6)
+  makeSnowLayer(LOW ? 380 : 1500, 0.08, 0.75, 22, 18, -90, 10, [1.2, 2.4], 0.2),
+  makeSnowLayer(LOW ? 200 : 700, 0.15, 0.9, 14, 14, -50, 10, [1.8, 3.2], 0.35),
+  makeSnowLayer(LOW ? 60 : 110, 0.32, 0.65, 6, 8, -12, 9, [2.4, 4], 0.6)
 ];
 
 function updateWorld(dt, worldSpeed) {
@@ -1334,7 +1366,7 @@ function makeGift(gold = false) {
   holderG.add(g);
   if (gold) {
     g.children[1].material = g.children[2].material = OM.giftA; // fita vermelha
-    holderG.add(glowSprite(0xffd36b, 2.2, 0.8));
+    holderG.add(sharedGlow(0xffd36b, 2.2, 0.8));
   }
   holderG.userData.inner = g;
   return holderG;
@@ -1374,6 +1406,8 @@ const PW_MATS = {
 };
 const PW_GLOW = { star: 0xffd36b, heart: 0xff5a7a, shield: 0x6cc8ff, magnet: 0xff7b7b };
 
+const SHIELD_GEO = new THREE.IcosahedronGeometry(0.42, 2);
+const MAGNET_GEO = new THREE.TorusGeometry(0.24, 0.1, 12, 24, Math.PI);
 function makePowerupModel(type) {
   const g = new THREE.Group();
   const inner = new THREE.Group();
@@ -1383,21 +1417,21 @@ function makePowerupModel(type) {
   } else if (type === "heart") {
     inner.add(new THREE.Mesh(HEART_GEO, PW_MATS.heart));
   } else if (type === "shield") {
-    inner.add(mesh(new THREE.IcosahedronGeometry(0.42, 2), PW_MATS.shield));
+    inner.add(mesh(SHIELD_GEO, PW_MATS.shield));
     for (let k = 0; k < 3; k++) {
       const arm = mesh(BOX, PW_MATS.snowflake, [0, 0, 0], [0.5, 0.05, 0.05]);
       arm.rotation.z = (k * Math.PI) / 3;
       inner.add(arm);
     }
   } else if (type === "magnet") {
-    const u = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.1, 12, 24, Math.PI), PW_MATS.magnet);
+    const u = new THREE.Mesh(MAGNET_GEO, PW_MATS.magnet);
     inner.add(u);
     [-1, 1].forEach((s) => {
       inner.add(mesh(CYL, PW_MATS.magnet, [s * 0.24, -0.12, 0], [0.1, 0.24, 0.1]));
       inner.add(mesh(CYL, PW_MATS.steel, [s * 0.24, -0.3, 0], [0.1, 0.12, 0.1]));
     });
   }
-  g.add(glowSprite(PW_GLOW[type], 2.4, 0.85));
+  g.add(sharedGlow(PW_GLOW[type], 2.4, 0.85));
   g.userData.inner = inner;
   return g;
 }
@@ -1538,7 +1572,10 @@ function spawnWave() {
   game.nextGap = Math.max(19, 31 - d * 9 + rand(0, 7));
 }
 
+const MAX_SPARKLES = LOW ? 40 : 160;
 function burst(x, y, z, kind = "gold", count = 8) {
+  if (LOW) count = Math.ceil(count / 2);
+  count = Math.min(count, MAX_SPARKLES - sparkles.length);
   for (let i = 0; i < count; i++) {
     const m = new THREE.Mesh(sparkGeo, sparkMats[kind] || sparkMats.gold);
     m.position.set(x, y, z);
@@ -2406,9 +2443,10 @@ function update(dt) {
 function resize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(w, h, false);
   if (composer) {
-    composer.setPixelRatio(PIXEL_RATIO);
+    composer.setPixelRatio(pixelRatio);
     composer.setSize(w, h);
   }
   camera.aspect = w / h;
@@ -2417,14 +2455,72 @@ function resize() {
 window.addEventListener("resize", resize);
 window.addEventListener("orientationchange", resize);
 
+// Qualidade adaptativa: se o FPS ficar baixo, reduz a resolução, depois o
+// bloom e, por fim, as sombras. Se sobrar desempenho, volta a subir a resolução.
+const perf = { t: 0, frames: 0, cooldown: 2, good: 0 };
+function adaptQuality(rawDt) {
+  if (document.hidden || rawDt > 0.25) return; // ignora travadas de troca de aba
+  perf.t += rawDt;
+  perf.frames++;
+  if (perf.t < 1) return;
+  const fps = perf.frames / perf.t;
+  perf.t = 0; perf.frames = 0;
+  if (perf.cooldown > 0) { perf.cooldown--; return; }
+  if (fps < 45) {
+    perf.good = 0;
+    perf.cooldown = 1;
+    if (pixelRatio > MIN_PIXEL_RATIO + 0.01) {
+      pixelRatio = Math.max(MIN_PIXEL_RATIO, pixelRatio - 0.15);
+      resize();
+    } else if (composer) {
+      try { composer.dispose(); } catch (e) { /* ignora */ }
+      composer = null;
+    } else if (renderer.shadowMap.enabled) {
+      renderer.shadowMap.enabled = false;
+      moonLight.castShadow = false;
+    }
+  } else if (fps > 57 && pixelRatio < MAX_PIXEL_RATIO - 0.01) {
+    if (++perf.good >= 4) {
+      perf.good = 0;
+      perf.cooldown = 2;
+      pixelRatio = Math.min(MAX_PIXEL_RATIO, pixelRatio + 0.1);
+      resize();
+    }
+  } else {
+    perf.good = 0;
+  }
+}
+
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const raw = (now - last) / 1000;
+  const dt = Math.min(0.05, raw);
   last = now;
+  adaptQuality(raw);
   update(dt);
   if (composer) composer.render(dt);
   else renderer.render(scene, camera);
+}
+
+// Pré-compila os shaders de obstáculos, presentes e itens para evitar
+// travadas na primeira vez que cada um aparece na pista.
+function warmUpShaders() {
+  const tmp = new THREE.Group();
+  tmp.position.set(0, -50, 0);
+  [buildLowObstacle, buildBlockObstacle, buildHighObstacle].forEach((fn) => {
+    for (let k = 0; k < 3; k++) {
+      const o = fn().group;
+      o.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+      tmp.add(o);
+    }
+  });
+  tmp.add(makeGift(false), makeGift(true));
+  ["star", "heart", "shield", "magnet"].forEach((t) => tmp.add(makePowerupModel(t)));
+  Object.values(sparkMats).forEach((mat) => tmp.add(new THREE.Mesh(sparkGeo, mat)));
+  scene.add(tmp);
+  try { renderer.compile(scene, camera); } catch (e) { /* ignora */ }
+  scene.remove(tmp);
 }
 
 /* -----------------------------------------------------
@@ -2432,6 +2528,7 @@ function frame(now) {
    ----------------------------------------------------- */
 setCharacter("noel");
 resize();
+warmUpShaders();
 // posiciona a câmera já na vista do menu
 camera.position.copy(camPos);
 camera.lookAt(camLook);
